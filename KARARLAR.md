@@ -2121,3 +2121,15 @@ ilk geri bildirimi "bu ne diyor?" yapardı. Yol haritasında v0.5'teydi; dil kur
   (hangi bant gerekli) veri biriktikçe yeniden bakılacak. Silme yok; boş yer < 800 MB iken kayıt başlamaz/durur
   (SD Klipper ve termal ikizle ortak; 23.11'de 3.2 GB boş). Pi testi: CPU ~%5, durağan ~23 MB/saat (baskıda daha çok,
   ilk baskıda ölçülecek); SIGTERM'de dosyalar düzgün kapanıyor.
+- **İkinci baskı (23.11, Outer, 80 dk, ANALİZ):** komut ⊗ shaper ölçülen X'in yalnız **%78**'ini açıklıyor (kutu %93),
+  kazanç 1.13; normal baskıda residual pencere medyanı 210–350 (kutu 107). **Dondurulmuş kural normal baskıda 256 / 19211
+  pencerede (%1.3, dakikada ~3) 1000'i aştı** → gürültü tarafı tek baskıdan (kutu) seçilmişti, başka geometriye
+  TAŞINMADI. Kalem testi yine planlandığı gibi yapılabilir, ama kural gerçek kullanım için yanlış alarm yönünden
+  ÇÜRÜDÜ. Fiziksel aday: model kayış-kütle rezonansını (X ~33 Hz) içermiyor; tek serbestlik dereceli sistemde
+  15 Hz'te genlik oranı 1/(1−(15/33)²) ≈ 1.26 → hızlı yön değişimli geometride (Outer) 10–20 Hz içeriği büyüyünce
+  sabit kazanç tutmuyor (kutuda içerik daha yavaştı). Sonraki model adayı: beklenen ivme = komut ⊗ shaper ⊗ 2. derece
+  rezonans (f, ζ kalibrasyondan) — ROADMAP'teki "kütle-yay (kayış) modeli"; yeni eşik birden çok baskıdan seçilir.
+  Termal ikizin aynı baskıdaki GUC_AZALDI duraklatmasından (11:59, Z ≈ 15 mm, kategori B) önceki 6 dk'da residual
+  ve 200–1500 Hz bandında değişim YOK (beklenen: akmayan filaman kafa hareketini değiştirmez).
+- **Kaydedici düzeltmeleri (23.11):** 30 s'deki gzip flush'ı çöküyordu (test 30 s'den kısaydı); duraklatma süresince
+  kayıt sürüyordu (8.7 saat park, 357 MB) → yalnız `printing` kaydedilir, devamda yeni dosya. Hız ~34 MB/saat.

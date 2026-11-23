@@ -8,7 +8,8 @@ not stall the print the way ACCELEROMETER_MEASURE does. Both streams carry Klipp
 Per print, in motion/ next to this file (gzip CSV, readable with read_adxl / read_trapq below):
   motion_YYYYMMDD_HHMM_adxl.csv.gz   raw sensor counts at full rate (~3200 Hz); lossless, ~40-70 MB per print hour
   motion_YYYYMMDD_HHMM_trapq.csv.gz  executed moves: time,duration,start_v,accel,x0,y0,z0,dx,dy,dz
-Recording runs while print_stats is printing or paused (heat-up included). Nothing is ever deleted here; recording
+Recording runs while print_stats is printing (heat-up included); a pause closes the files and the resume opens new ones
+(a pause can last hours: 23.11 one recorded 8.7 h of a parked head). Nothing is ever deleted here; recording
 stops (and does not start) while the disk has less than MIN_FREE_MB free, so the twin and Klipper never run out.
 
 Usage on the Pi: python motion_logger.py            (service)
@@ -34,7 +35,7 @@ SENSOR = "adxl345"
 FREEFALL = 9806.65       # mm/s^2; Klipper's adxl345.py scales (full resolution, 3.3 V)
 SCALE_XY = 0.003774 * FREEFALL
 SCALE_Z = 0.003906 * FREEFALL
-RECORDING_STATES = ("printing", "paused")
+RECORDING_STATES = ("printing",)
 TRAPQ_HEADER = "time,duration,start_v,accel,x0,y0,z0,dx,dy,dz"
 
 

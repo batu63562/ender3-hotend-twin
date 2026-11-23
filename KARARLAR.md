@@ -2133,3 +2133,17 @@ ilk geri bildirimi "bu ne diyor?" yapardı. Yol haritasında v0.5'teydi; dil kur
   ve 200–1500 Hz bandında değişim YOK (beklenen: akmayan filaman kafa hareketini değiştirmez).
 - **Kaydedici düzeltmeleri (23.11):** 30 s'deki gzip flush'ı çöküyordu (test 30 s'den kısaydı); duraklatma süresince
   kayıt sürüyordu (8.7 saat park, 357 MB) → yalnız `printing` kaydedilir, devamda yeni dosya. Hız ~34 MB/saat.
+
+## K93 — Duraklatmada konum korunuyor: 10 dk sonra yalnız hotend kapanır (2026-11-23, YAZICI AYARI, kullanıcı onayı, MODEL DEĞİŞMEDİ)
+- **Sorun:** aktif duraklatma (K84/K90) doğru çalışıyor ama kullanıcı evde değilse işe yaramıyordu. Klipper'ın
+  varsayılan `idle_timeout`'u (600 s) duraklatmada da ısıtıcıları VE motorları kapatıyor → X/Y konumu kayboluyor,
+  RESUME imkânsız. 23.11 Outer 5. deneme: tıkanma Z 14.8'de 4 dk'da yakalandı (11:59:39), 12:10'da motorlar kapandı,
+  kullanıcı 9 saat sonra geldi, baskı iptal (`2311_1021_petg_outer_celik_duraklatti.csv`).
+- **Değişiklik (`printer.cfg`, yedek `printer.cfg.bak_20261123_pause`):** `[idle_timeout]` gcode'u duraklatılmışsa
+  yalnız `M104 S0` (PETG saatlerce pişmesin); tabla ve motorlar açık kalır (konum ve parçanın tutunması korunur).
+  Mainsail'in RESUME'u idle durumunu görüp hotend'i kaydedilen sıcaklığa (M109) ısıtıp devam ediyor (mainsail.cfg'de
+  hazır yol). Güvenlik ağı `[delayed_gcode _PAUSE_ALL_OFF]`: duraklatma 4 saat daha sürerse eskisi gibi her şey kapanır;
+  RESUME zamanlayıcıyı `_CLIENT_VARIABLE.user_resume_macro` ile durdurur. Duraklatılmamışken davranış aynı.
+- **Doğrulama:** Klipper yeniden başlatıldı, ayar yüklendi (shaper ve `max_accel` 2700 korunuyor); ikiz ve hareket
+  kaydedicisi yeniden bağlandı. Uçtan uca test (duraklat → 11 dk bekle → RESUME) henüz YAPILMADI.
+  Repo kopyası `yazici/printer.cfg` Pi ile eşitlendi (ADXL bölümleri, 2700, shaper da girdi).

@@ -124,8 +124,9 @@ class Recording:
             self.n_moves += len(p["data"])
         now = time.monotonic()
         if now - self.last_flush > FLUSH_S:
-            self.fa.flush(zlib.Z_SYNC_FLUSH)
-            self.ft.flush(zlib.Z_SYNC_FLUSH)
+            for f in (self.fa, self.ft):
+                f.flush()                              # text layer -> GzipFile
+                f.buffer.flush(zlib.Z_SYNC_FLUSH)      # GzipFile -> disk, readable up to here
             self.last_flush = now
 
     def close(self, why):

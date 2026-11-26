@@ -8,7 +8,7 @@ real pause can show as "-" or just past the label end.
 
 Usage (in dt/):
   py benchmark/pause_rule_scan.py collect PI_LOG_FOLDER OUT.pkl    # slow: replays every session
-  py benchmark/pause_rule_scan.py rules OUT.pkl                    # fast: compares the rules
+  py benchmark/pause_rule_scan.py rules OUT.pkl [X,X,.. [W,W,..]]  # fast: compares the rules (default 120,150,180 / 300,600)
 """
 import os
 import pickle
@@ -101,9 +101,9 @@ def triggers(on, tm, printing, has_ps, rule):
     return out
 
 
-def rules(pkl):
+def rules(pkl, xs=(120, 150, 180), ws=(300, 600)):
     res = pickle.load(open(pkl, "rb"))
-    grid = [("cont", 150)] + [("cum", W, X) for W in (300, 600) for X in (120, 150, 180)]
+    grid = [("cont", 150)] + [("cum", W, X) for W in ws for X in xs]
     name = lambda r: "cont150" if r[0] == "cont" else f"cum{r[1]}/{r[2]}"  # noqa: E731
     for src in ("rep_on", "live_on"):
         rows, faults = [], []
@@ -167,5 +167,7 @@ def rules(pkl):
 if __name__ == "__main__":
     if sys.argv[1] == "collect":
         collect(sys.argv[2], sys.argv[3])
-    else:
-        rules(sys.argv[2])
+    else:   # optional: rules OUT.pkl 60,90,150 600   (X values, W values)
+        xs = tuple(int(v) for v in sys.argv[3].split(",")) if len(sys.argv) > 3 else (120, 150, 180)
+        ws = tuple(int(v) for v in sys.argv[4].split(",")) if len(sys.argv) > 4 else (300, 600)
+        rules(sys.argv[2], xs, ws)

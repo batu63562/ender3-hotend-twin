@@ -1959,6 +1959,27 @@ ilk geri bildirimi "bu ne diyor?" yapardı. Yol haritasında v0.5'teydi; dil kur
     (1.00) hâlâ pirinç → çelik değişiminden sonra elle güncellenmedi (açık, kullanıcı kararı). Risk: gerçek k 0.85'in
     altına inerse öğrenici tabanda doyar → model fazla kayıp bekler → eksik güç + yönde → yanlış GUC_AZALDI / birikimli
     duraklatma. Sonraki baskılarda izlenecek.
+- **Ek (24.11): daha kısa X tarandı (Outer 6 sonrası, kullanıcı isteği), kural DEĞİŞMEDİ.** Outer 6'da eksik güç
+  11:47:43'te 20 s'de 0.4 → 2.7 W çıktı ve 2.1–3 W'ta SÜREKLİ kaldı; alarm 2.5 W eşiği etrafında açılıp kapandı (24–43 s
+  parçalar) → 150 s birikmesi 257 s (~4 katman, katman ~60 s) sürdü. `pause_rule_scan.py rules PKL 45,60,75,90,120,150 600`
+  (yeni isteğe bağlı X/W argümanları), Pi'nin 228 logu + yerel, geçici etiket (Outer 6: 4519–4777 s).
+  | X (600 s) | canlı kayıt 89 sa: arıza / medyan gecikme / etiketli sağlamda yanlış | Outer 6 gecikme (canlı/oynatma) |
+  |---|---|---|
+  | 150 (bugünkü) | 4/27 / 309 s / 1 | 257 s (gerçek duraklatma) |
+  | 120 | 8/27 / 212 s / 2 | 227 / 207 s |
+  | 90 | 9/27 / 167 s / 2 | 197 / 156 s |
+  | 60 | 12/27 / 104 s / 3 | 141 / 99 s |
+  | 45 | 13/27 / 94 s / 4 | 95 / 84 s |
+  Eklenen etiketli yanlışlar hep 27.10 çelik+pirinç fan katsayısı dönemi (1421, 1432, 0008 19:26; K78). Etiketsiz
+  tetikler X ≤ 120'de 11–14: 15.11 245 °C baskıları (kullanıcı: hepsi bozuk) + sınıflandırılamayan 10.11 19:28,
+  12.11 19:42, 14.11 19:45/20:17/21:52 ve Outer 6'nın ilk katmanı (10:39–10:46, dört GUC 22–43 s; X ≤ 90 orada
+  duraklatırdı). En iyi durumda bile (X 45) Outer 6'da ~1.5 katman kayıp: eşik kayıp katmanı 4 → ~2'ye indirir,
+  sıfırlamaz (darboğaz yine K89 sinyal genliği).
+  **Kullanıcı etiketi: Outer 6 ilk katmanı SAĞLAM** (biraz yakın geldi, 10:39'da babystep +0.035 mm). Fansız ilk 4
+  katmanda (Z 0.28–0.88) eksik güç 2.0–2.5 W, fan açılınca (10:54) 0.3 W → bilinen ilk katman tümseği + k tabanı
+  (K37, K91 12.11 riski), eşiğin hemen altında gezindiği için GUC 22–43 s parçalarla açılıp kapanıyor. → X ≤ 90 sağlam
+  bir baskıyı ilk katmanda duraklatırdı; X 120 Outer 6'da yalnız 30 s kazandırıyor (257 → 227 s) ve 1421'i ekliyor.
+  **Sonuç: 150 s kalır** (K90 kararı yeniden doğrulandı).
 
 ## K91 — 15.11 baskı günü: iki taşınma hatası düzeltildi (duraklatma bölümü ve boştaki k kayması baskı başında) (2026-11-15, HATA DÜZELTMESİ, kullanıcı onayı)
 - **Gün (Pi logları `realtime_log_ws_onceki_20261115_1037…1929`, riff'ler hariç):** `r_pi_4_b_case` (PETG, çelik 0.4)
@@ -2145,5 +2166,61 @@ ilk geri bildirimi "bu ne diyor?" yapardı. Yol haritasında v0.5'teydi; dil kur
   hazır yol). Güvenlik ağı `[delayed_gcode _PAUSE_ALL_OFF]`: duraklatma 4 saat daha sürerse eskisi gibi her şey kapanır;
   RESUME zamanlayıcıyı `_CLIENT_VARIABLE.user_resume_macro` ile durdurur. Duraklatılmamışken davranış aynı.
 - **Doğrulama:** Klipper yeniden başlatıldı, ayar yüklendi (shaper ve `max_accel` 2700 korunuyor); ikiz ve hareket
-  kaydedicisi yeniden bağlandı. Uçtan uca test (duraklat → 11 dk bekle → RESUME) henüz YAPILMADI.
+  kaydedicisi yeniden bağlandı. Uçtan uca test 24.11'de gerçek arızayla oldu (Outer 6. deneme, tıkanma): ikiz 11:52:00'de
+  duraklattı, 12:02:06 "Paused for 10 min: hotend off..." (yalnız hotend kapandı), kullanıcı nozzle'ı açıp 12:16:37'de
+  RESUME → hotend 245'e ısındı, aynı konumdan devam etti = MEKANİZMA ÇALIŞIYOR. Baskı yine kurtarılamadı: eksik güç
+  Z 10.88'de (11:48:23) başlamış, duraklatma Z 11.68'de → ~0.8 mm (4 katman) eksik, devam havaya bastı, kullanıcı
+  12:17:02'de yeniden duraklattı. Darboğaz artık tespit gecikmesi (aralıklı GUC 24–41 s'lik parçalar, K90 birikimli
+  150 s ~3.6 dk sürdü), devam mekanizması değil.
   Repo kopyası `yazici/printer.cfg` Pi ile eşitlendi (ADXL bölümleri, 2700, shaper da girdi).
+
+## K94 — 23–24.11 Outer tıkanma serisi: teşhis kaydı, retraction çürüdü, makara dolanması yeni aday (2026-11-24, BAKIM + ETİKET, MODEL DEĞİŞMEDİ)
+- **Olaylar (aynı G-code `Outer (1)_0.2mm_PETG..._3h39m`, PETG, 250 °C, çelik 0.4):** altı denemenin beşi tıkanmayla
+  bitti, hepsi `etiketler.csv`'de (B):
+  | deneme | başlangıç | tıkanma | ikiz |
+  |---|---|---|---|
+  | Outer 5 | 23.11 10:21 | Z 14.8 | duraklattı (K93 öncesi, motorlar kapandı) |
+  | Outer 6 | 24.11 10:32 | 11:47:43, Z 10.88 | duraklattı 11:51:56; RESUME (K93) havaya bastı |
+  | Outer 7 | 14:34 | 14:55:35, Z 0.94 | duraklattı 15:01:32 |
+  | Outer 8 | 15:10 | 16:03:31, Z 7.04 | duraklattı 16:08:35 |
+  | Outer 9 (retraction 0.6) | 17:11 | 17:47:10, Z 3.83 | duraklattı 17:52:48 |
+  | Outer 10 (nozzle sıkıldı) | 18:08 | 21:15:20, Z 39.6 | **KAÇIRDI** (aşağıda) |
+  | Outer 11 | 25.11 11:44 | 13:47:53, Z 21.2 | **KAÇIRDI** (Ek 26.11) |
+- **Tıkanma imzası:** eksik güç ~40 s'de +0.2 → +2.4…3 W basamak (akış tamamen duruyor; ~1.5 mm/s'de tüm filaman ısısı
+  ≈ 2.5 W). Kullanıcı: elle sert itince akmıyor, ucu kesip yeniden takınca düzeliyor, yanık iz yok, "bir yere
+  takılıyor" hissi, yalnız baskı sırasında; tablada ve nozzle ucunda topak. Isıl olarak gerisi normal: 150 °C tutma
+  gücü (`twin_gecmis.csv` P150) çelik nozzle döneminde 6.6–7.5 W düz → blok/fan kaybında bozulma YOK.
+- **Elenen adaylar:** retraction (Outer 9'da tek değişiklik 1 → 0.6 mm, yine 32. dk'da tıkandı); nozzle içinde yanık
+  PETG/kalıntı (yanık iz yok, yeniden takınca normal akıyor). k_fil'in baskı içinde düşmesi ÖNCÜ DEĞİL (sağlam
+  görünen bölümlerde de 1.27 → 0.95).
+- **Bakım 17:56–18:08 (kullanıcı):** çelik nozzle sıcakken sıkıldı (27.10'dan beri takılı; alüminyum blok çelikten
+  çok genleşir → gevşeyip heatbreak ile boşluk bırakmış olabilir), içi temizlendi. Outer 10 ilk 3 saat sorunsuz; ama
+  sıkma ve temizlik birlikte yapıldığı için karışık (confounded) test.
+- **Outer 10 (21:15'te kaçırılan tıkanma):** 20:42'de kullanıcı ekstrüderden "cık cık" (adım kaçırma) ve makarada
+  dolanma bildirdi; eksik güç o an normaldi. 21:15:20 (Z 39.6) +1.8 W basamak: k_fil 0.92 iken tüm filaman ısısı
+  ~1.5–1.8 W olduğundan akış büyük ölçüde durdu, ama 2.5 W'a ulaşamadı → GUC yok, duraklatma yok. k_fil 25 dk'da
+  0.80'e (K_FIL_MIN) indi, kalan +1.1…1.4 W; parça ~46 mm'de bitti, kullanıcı 22:09'da Z 65.8'de durdurdu. Bu K89/K90
+  "sinyal genliği" sınırının yeni bir örneği; K90'da K_FIL_MIN 1.0 tabanı yalnız ~0.3–0.4 W ekleyip 2.5 W'a
+  yetmediği için reddedilmişti, bu olay o sonucu değiştirmez. **K63 sarı (dondurulmuş kural) 21:17'de yakaladı**
+  (Z 39.8, 1101 s, tepe 1.86 W; 21:42'de ikinci olay). Aynı günün diğer sarı olayları: Outer 7 başlangıcı (14:56,
+  gerçek) ve dört ilk katman olayı (10:41, 15:17, 17:18, 18:21; ilk katman tümseği, K37) → K63 kararında sayılacak.
+- **Yeni aday: makara/besleme tarafı direnci.** Redüksiyonsuz ekstrüder (`rotation_distance` 33.683, orijinal tek
+  dişli direct drive'a taşınmış; motor akımı kart potansiyometresinde) küçük tork payı bırakıyor: makara dolanması,
+  çap şişkinliği ya da hafif ısı sürünmesi önce adım kaçırmaya (cık cık), sonra dişlinin filamanı oymasına ve tam
+  durmaya dönüşür; ucu kesmek oyulmuş bölümü atar. Bu, "takılıyor" hissini ve ucu kesince düzelmeyi nozzle
+  boşluğundan daha iyi açıklıyor. Ekstrüder motoru "biraz sıcak" (normal aralık). Nem ikincil aday (topak/sızıntıyı
+  açıklar, tam durmayı açıklamaz; ısıl olarak görünmez: %0.3 su ≈ 0.03 W).
+- **Açık (ayırt etmek için):** çıkarılan filaman ucunun biçimi (mantar = ısı sürünmesi, dişli izi = kayma), dolanma
+  çözülünce sesin kesilmesi, baskı sırasında heatsink sıcaklığı (elle), havaya ekstrüzyonda nem testi, filaman çapı.
+  Hareket kaydedicisinin (K92) Outer 10 kaydında ekstrüder kaçışlarının darbe olarak görünüp görünmediği
+  (retraction'da mı, düz ekstrüzyonda mı) ayrıca bakılabilir. Log: `2411_1711_petg_outer_celik_duraklatti_1808_havaya.csv`
+  (Outer 9 + 10 aynı logda: Klipper 18:08:24'te yeniden başlatıldı, ikiz baskının başlangıcını görmediği için
+  `LogFile.rotate` çalışmadı; plan da üretilmedi).
+- **Ek (26.11, ETİKET, model değişmedi): Outer 11 (25.11 11:44, aynı G-code) — ikinci kaçırılan tıkanma.** 13:47:53
+  (Z 21.2, 123. dk) eksik güç ~35 s'de +0.1 → +1.9…2.1 W basamak; kullanıcı doğruladı: tıkandı, havaya bastı, geç
+  fark edildi, 14:01:31'de Z 24.4'te iptal (~14 dk havaya). ~1.4 mm/s'de tüm filaman ısısı ~2 W < 2.5 W → GUC yok,
+  duraklatma yok; k_fil 1.07 → 0.96 yutmaya başladı. Öncü yok (k_fil 1.07'de düz), ilk katman temiz (sarı yok).
+  **K63 sarı 13:49'da yakaladı** (831 s, tepe 2.04 W) → Outer 10'la birlikte sarının yakalayıp GUC'nin kaçırdığı iki
+  gerçek tıkanma. Log `2511_1144_petg_outer_celik_havaya.csv` (etiket 7400–8220 s). `2411_1711_…` yerel kopyası
+  22:14'te yarım satırda kesikti, Pi'deki tam hâliyle değiştirildi (ön ek birebir aynı, etiket saniyeleri geçerli).
+  Bakım göstergesi: fansız baskı k'sı 24.11 0.797 → 25.11 0.861 (nozzle sıkmadan sonraki ilk gün, tek gün; K91 Ek).

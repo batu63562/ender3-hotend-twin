@@ -1152,6 +1152,8 @@ Doğrulama: aracın eski modu (`--level`) 5 logda birebir aynı (scan → replay
 bağımsız betikle (scratchpad `yellow_eval.py`) aynı olaylar. Model, canlı ikiz, GUC/KAYIP değişmedi → kapının
 model maddeleri (Eylül fazları, `baseline_snapshot`, yapay yavaş arıza) uygulanmaz.
 Paylaşım dili (kullanıcı isteği): "deneysel, ön kayıtlı testte" — yakalananlar ve 0 yanlış, sınavın kirli olduğu notuyla.
+**Sonuç (27.11): K95** — tespit ölçütü geçti, yanlış sarı sınırda karşılanmadı (0.106 > 0.1); canlıya eklenmedi,
+araç olarak kalır, aynı kuralla ikinci tur sürüyor.
 
 ## K64 — TPU günü: K54 gerçek donanımda doğrulandı, ilk gerçek aktif duraklatma, kasıtsız arıza serisi (2026-10-22, ETİKET, MODEL DEĞİŞMEDİ)
 **TPU sıcaklık kulesi 240 → 210** (5 °C, 22 dk/kat, 16:43–19:21, 2 sa 38 dk, fan %66, akış 1.67 mm/s):
@@ -2224,3 +2226,44 @@ ilk geri bildirimi "bu ne diyor?" yapardı. Yol haritasında v0.5'teydi; dil kur
   gerçek tıkanma. Log `2511_1144_petg_outer_celik_havaya.csv` (etiket 7400–8220 s). `2411_1711_…` yerel kopyası
   22:14'te yarım satırda kesikti, Pi'deki tam hâliyle değiştirildi (ön ek birebir aynı, etiket saniyeleri geçerli).
   Bakım göstergesi: fansız baskı k'sı 24.11 0.797 → 25.11 0.861 (nozzle sıkmadan sonraki ilk gün, tek gün; K91 Ek).
+
+## K95 — K63 sarı seviye sonucu: tespit geçti, yanlış sarı sınırda kaldı; araç olarak kalır, ikinci tur (2026-11-27, ÖN KAYIT SONUCU, kullanıcı kararı, MODEL DEĞİŞMEDİ)
+- **Veri:** dondurulmuş kural (`scan_subthreshold.py --yellow --since 2026-10-23`), yerel loglar + Pi'nin 23.10 sonrası
+  180 logu (aynı oturum ilk zaman damgasıyla bir kez sayıldı): **75.4 PETG baskı saati, 62 sarı olay.** Her olay
+  Moonraker baskı geçmişiyle (`/server/history/list`: dosya, completed/cancelled) eşlendi; sınıf etiketlerden, K89–K94
+  notlarından ve kullanıcı notlarından (27.11). Araçlar: scratchpad `match_jobs.py`, `firstlayer.py` (geçici).
+  | sınıf | olay | hangileri |
+  |---|---|---|
+  | gerçek | 30 | Outer 1/3/4/7/10 (×2)/11, deneme3 bozuk (10.11 12:32, 14:21 [Z 3–13], 16:36), Case 1/2 (2'nin havaya baskı süresi ×3), 15.11 245 °C bozuk case baskıları (15 olay; ilk katman olayları dahil: 11:47 ve 15:26 ilk katmanda duraklatılmıştı), 26.10 benchy |
+  | teyitli yanlış | 8 | 27.10 18:03 çelik ısı kulesi deneme1 (K78), 31.10 yafic ilk katman, 10.11 19:53 deneme3 ×2, 11.11 11:31 deneme4 ilk katman, 15.11 19:29 deneme5, 22.11 17:58 deneme5 ilk katman, 24.11 Outer 6 ilk katmanı (kullanıcı: sağlam) |
+  | belirsiz | 24 | 12–14.11 Lid / r_pi serisi (15, kalite notu yok), Outer 5/8/9/10 ilk katmanları (baskılar sonra tıkandı; ilk katman kusuru bilinmiyor), 10.11 14:21 ilk katman, 15.11 17:56 (255 °C, iptal), 22.11 16:52 deneme5, 22.11 boxaaaaa, 27.10 17:34 ısı kulesi |
+  Not: kullanıcının "deneme5 ilk baskı olmadı, ikincide end G-code uygulanmadı ama başarılı" notu geçmişteki sıraya
+  göre 22.11 16:52 (iptal) → 17:58 (tamamlandı) kabul edildi.
+- **Ölçüt 1 (bildirilen eşik altı kusurların ≥ yarısı): GEÇTİ.** GUC'un kaçırdıkları: Outer 3, 4, 10, 11, Case 1,
+  deneme3 bozukları, 15.11 uzun kaçırılanlar (10:39, 12:12, 15:50, 17:10) hepsi sarı; kaçan: deneme3 13:22 ve 15.11
+  18:21 case'teki braket ağzı erime izi (kullanıcı 27.11: baskı sağlam, raspayla düzeldi; ısıl kusur sayılıp
+  sayılmayacağı tartışmalı).
+- **Ölçüt 2 (yanlış sarı ≤ 0.1 / baskı saati): SINIRDA KARŞILANMADI.** Yalnız teyitli yanlışlarla 8 / 75.4 = 0.106
+  (Poisson %95 aralığı 0.046–0.209: veri 0.1 ile 0.106'yı ayırt etmiyor; belirsizlerden biri bile sağlamsa oran artar).
+- **Sonuç (kullanıcı kararı):** ön kayıt gereği canlıya danışma seviyesi olarak EKLENMEDİ; "ret" değil, "kabul ölçütü
+  sınırda karşılanmadı" diye anılır. Kural ve araç aynen kalır (teşhiste kullanılmaya devam, K89–K94'te iki kaçırılan
+  tıkanmayı yalnız o gösterdi). Ölçüt veriyi gördükten sonra esnetilmedi.
+- **Yanlışların deseni:** neredeyse hepsi ilk katman ve çelik dönemi; k alt sınırda (`K_LOSS_MIN` 0.85, fansız baskı
+  k'sı 0.80'e kadar, K91) → her baskıda ~+1 W eksik güç tabanı + K37 ilk katman tümseği → 1.5 W'ı aşıyor. Sarının değil
+  ikizin sıfır noktasının kayması. **Elenen yama:** ilk katmanı saymamak yanlışları siler ama gerçeklerin ~13/30'unu
+  (Outer 1/3/7, Case 1, 15.11 ilk katmanları, benchy) götürür. **Açık (kök neden, kapı gerekir):** k tabanı / çelik
+  kalibrasyonu (K74/K84). Sarının yeni bir kural sürümü ancak bundan SONRA, yeni ön kayıtla.
+- **"İlk katman sarısı sonraki bozulmanın öncüsü mü?" (kullanıcı sorusu, sonradan doğan hipotez):** 23.10 sonrası
+  ≥ 15 dk PETG baskıları: ilk 15 dk'da Z ≤ 1 sarı, iptal edilenlerin 16/40'ında, tamamlananların 8/29'unda (Fisher
+  p = 0.32; yalnız Kasım 15/29 – 7/19, p = 0.38). Tamamlanan 8 baskıda ilk katman sarısı var (yeterli değil), Outer 11
+  ilk katmanı temizken tıkandı (gerekli değil); ayrıca iptallerin bir kısmı ilk katmanın kendisi yüzünden (karışık).
+  → DESTEKLENMEDİ. Geometri (babystep sabit kayma: katmanlar arası fark değişmez) fazla ezmenin birikmediğini söylüyor;
+  dolaylı yollar (PETG nozzle topağı, karşı basınç–ekstrüder, eriyiğin heat break'e itilmesi) tek değişkenli deneyle
+  sınanır. Kullanıcı topağın her arızada olduğunu söyledi; ikizin imzası B (önce akış kayboluyor) → topak büyük olasılıkla
+  sonuç. Planlanan: filaman kurutma (önce/sonra tartı; başka hiçbir şey değişmeden aynı Outer G-code'u).
+- **İkinci tur (kullanıcı kararı 27.11, K63'ün aynısı, sonuç görülmeden):** aynı dondurulmuş kural ve aynı iki ölçüt;
+  yalnız **2026-11-27 ve sonrası başlayan PETG baskıları** (`--since 2026-11-27`), ≥ 20 yeni PETG baskı saatinde karar.
+  Her baskıya kalite notu (`etiketler.csv`, sağlam olanlar `-` ile); notsuz olay belirsiz. Tur sırasında bir model
+  değişikliği (ör. k tabanı) girerse veri o tarihte bölünür, iki parça ayrı raporlanır (kural yine değişmez). İki tur
+  birlikte raporlanır; aynı kuralla üçüncü tur yok (ölçüt tutana kadar sınama yapılmaz). İlk yeni baskıdan önce
+  koşullar değiştirilebilir.

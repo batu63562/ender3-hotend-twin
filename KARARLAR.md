@@ -2267,3 +2267,44 @@ ilk geri bildirimi "bu ne diyor?" yapardı. Yol haritasında v0.5'teydi; dil kur
   değişikliği (ör. k tabanı) girerse veri o tarihte bölünür, iki parça ayrı raporlanır (kural yine değişmez). İki tur
   birlikte raporlanır; aynı kuralla üçüncü tur yok (ölçüt tutana kadar sınama yapılmaz). İlk yeni baskıdan önce
   koşullar değiştirilebilir.
+
+## K96 — Çelik dönemde k_fil çapası ve k kayması: çapa DEĞİŞMEZ; Kasım'da k alt sınıra (0.85) dayandı (2026-11-28, ANALİZ, MODEL DEĞİŞMEDİ)
+- **Soru (kullanıcı):** çelik nozzle için `K_FIL_ANCHOR` (1.33) eskidi mi? Tetik: 28.11 16:56 deney tüpü baskısı
+  (`yazici/ariza_deneyleri.py` taşıyıcısı, fan %25, arızasız, baskı sağlam). Fan açılınca k_fil 1.33 → 0.93 (10 dk),
+  ilk 2 dk eksik güç +1.35…+1.77 W (tepe 1.93), alarm yok.
+- **Ölçüm (yalnız tekrar oynatma, canlı başlangıç):** 18.10'dan beri baskı sırasında fan açılışı olan 41 baskı.
+  | | baskı | baskı sonu k_fil (medyan) | fan açılınca ilk 2 dk eksik güç (medyan) |
+  |---|---|---|---|
+  | pirinç (18–26.10) | 18 | 1.37 | −0.36 W |
+  | çelik (27.10–28.11) | 23 | 1.37 | −0.22 W |
+  → Çapa çeliğin genelinde doğru, **değişmez**. Çapa 1.0 tekrar oynatmada sınanamadı: baskı başına loglar zaten
+  `printing` ile açıldığı için canlı başlangıç k_fil'i logdan alıyor.
+- **Düşük k_fil yalnız ~23.11'den sonra:** Outer 9–12, rpi4 case, print3 ve 28.11 deney tüpü. Baskı sonu k_fil
+  0.80–1.18, fan açılınca ilk 2 dk +0.35…+0.82 W. 27.10–08.11 çelik baskıları 1.31–1.50 ve negatif.
+- **Sebep k, k_fil değil.**
+  - Bakım göstergesi (`bakim_izleme.csv`, günlük medyan; tutma / fansız baskı):
+    | 28.10 | 08.11 | 10.11 | 12.11 | 13–15.11 | 22–24.11 | 26–28.11 |
+    |---|---|---|---|---|---|---|
+    | 0.92 / 0.92 | 0.89 / 0.90 | 0.97 / 0.87 | 0.85 / 0.82 | 0.82–0.84 / 0.79–0.80 | 0.81–0.84 / 0.78–0.80 | 0.90–0.91 / 0.82–0.85 |
+  - Öğrenilen k (`twin_gecmis.csv` k_son) 12.11'den beri oturumların çoğunda tam **0.850 = `K_LOSS_MIN`**. Gerçek
+    (pencere) k 0.78–0.80'e indiği için aradaki ~0.05–0.07 × ~17 W ≈ **+1 W kalıcı eksik güç tabanı** kalıyor.
+  - Fanlı baskıda k_fil öğrenicisi bu tabanı yutuyor; düşük k_fil ve pozitif fan geçişi bunun sonucu. Ayrı bir
+    "daha az filaman ısınıyor" sebebi gerekmiyor.
+- **Modelden bağımsız teyit, K94'ün düzeltmesi:** baskı başı 150 °C ön ısıtma gücü (`twin_gecmis.csv` P150)
+  27–29.10'da 7.6–8.5 W, 12–24.11'de 6.6–7.0 W, 24.11 sıcak sıkmadan sonra 7.3–7.8 W. K94'teki "P150 çelik döneminde
+  düz" ifadesi yanlış: ~%12 düşüş var. Kaybın azalması gerçek, ikizin öğrenme hatası değil.
+- **Zamanlama:** kademeli; en hızlı düşüş 10–15.11. O hafta çok sayıda kısa, iptal edilen deneme var (deneme3 13,
+  Lid 17, rpi4 lid/case ~20; her biri bir ısınma-soğuma döngüsü). 15–21.11 Pi arızası, kayıt yok. 24.11 18:00'deki
+  sıcak sıkmadan sonra tutma k'sı 0.81 → 0.90–0.91'e çıktı; fansız baskı k'sı 0.82–0.85'te kaldı (tam toparlanma yok).
+- **Hipotez (K94 ile aynı yön, kanıt değil):** çelik nozzle termal döngüyle gevşiyor (alüminyum blok çelikten yaklaşık
+  iki kat fazla genleşir) → blok–nozzle temas direnci artar → uç soğuk kalır, kayıp azalır (k ↓, P150 ↓). Gevşek dişte
+  erimiş PETG sızar → tıkanma. Sınama: sıcak sıkmadan sonra k ve P150 izlenir; yeniden düşerse gevşeme güçlenir.
+  Bakım göstergesi 25–27.11 için öneri verdi ("k düşük → ısı kırıcı tarafı, ısı sürünmesi/tıkanma riski"): yönü doğru.
+- **Etkisi:** +1 W taban GUC_AZALDI'nın eşik payını yiyor (2.5 W'ın ~1.5'i kalıyor). K95'teki çelik dönemi sarı
+  yanlışlarının bir kısmı da muhtemelen bu taban.
+- **AÇIK (uygulanmadı, kabul kapısı gerekir):** `K_LOSS_MIN` 0.85 çelikte 12–24.11 arası bağlayıcıydı. Alt sınırı
+  düşürmek ödünleşim: k sınırı, yavaş arızanın k'ya sızmasına karşı fiziksel güvenlik ağı (K06). Konu K95'in "k tabanı"
+  açık maddesiyle aynı. Sarı 2. turda böyle bir değişiklik girerse veri bölünür (K95). Önce nozzle sıkılığı kontrol
+  edilmeli: kök neden donanımdaysa sınırı değiştirmek belirtiyi gizler.
+- **Bugünkü durum (kullanıcı, 28.11):** nozzle 24.11'deki sıcak sıkmadan beri sıkılmış hâlde; 26–28.11 kayıtları ve
+  28.11 deney tüpü bu durumda. İzleme: tutma k'sı ya da P150 yeniden düşerse gevşeme hipotezi güçlenir.

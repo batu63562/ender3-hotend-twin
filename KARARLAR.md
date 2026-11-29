@@ -2308,3 +2308,42 @@ ilk geri bildirimi "bu ne diyor?" yapardı. Yol haritasında v0.5'teydi; dil kur
   edilmeli: kök neden donanımdaysa sınırı değiştirmek belirtiyi gizler.
 - **Bugünkü durum (kullanıcı, 28.11):** nozzle 24.11'deki sıcak sıkmadan beri sıkılmış hâlde; 26–28.11 kayıtları ve
   28.11 deney tüpü bu durumda. İzleme: tutma k'sı ya da P150 yeniden düşerse gevşeme hipotezi güçlenir.
+
+## K97 — Hareket kayıtlarının ilk toplu analizi: sensör 2 gün kafada değildi; rezonans modeli REDDEDİLDİ; darbe kümeleri aday (2026-11-29, ANALİZ, MODEL DIŞI, MODEL DEĞİŞMEDİ)
+- **Veri:** 23–28.11 arası kaydedicinin (K92) 30 dosyası Pi'den PC'ye taşındı (`loglar/hareket/motion/`, sha256 doğrulandı,
+  Pi'de silindi; kart %90 → %80). ~22.5 baskı saati + 23.11'deki 8.7 saatlik park. Kayıp yok (0 taşma, ADXL ile trapq
+  aynı süreyi kapsıyor). Özet: `araclar/ozet_cikar.py` (200 Hz ızgara, iki tarafta aynı nedensel 40 Hz süzgeç; 0.25 s
+  pencerede 200–1500 Hz ve 20–200 Hz rms, tepe), `ozet/*.npz`. Araçlar `loglar/hareket/araclar/` (git dışı, K92 gibi).
+- **Sensör 26.11 11:34 → 28.11 15:56 kafaya bağlı DEĞİLDİ** (9.6 baskı saati, kullanılamaz): yerçekimi eğimi normalde
+  2–3°, bu aralıkta her baskıda farklı 27–92° (27.11 öğleden sonra X ekseni aşağıda); komut edilen X/Y ile korelasyon
+  0.00 ± 0.03; 200–1500 Hz titreşim 1100–2400 yerine 100–210 mm/s² (kafanın titreşimini görmüyor). Kullanıcı
+  doğruladı (29.11): sensör o arada yerinden çıkmıştı, 28.11'de yeniden takıldı. S11 kontrol baskısından beri yerinde
+  (29.11 Outer: eğim 2.0–2.4°). Bu aralığın sağlam baskıları (Pi kutusu, print3) yüzünden
+  sağlam baskı tabanı hareket tarafında YOK. → Kayıtta eğim denetimi (açılışta ya da baskı başında |eğim| > 10° uyarısı)
+  aday; model dışı, yapılmadı.
+- **Rezonans modeli (K92'nin sonraki adayı), ön kayıtlı ayrım (sonuçtan önce sabit):** kalibrasyon Outer 5–10 (23–24.11),
+  test Outer 11 + S11 ×5. M1 = komut ⊗ shaper ⊗ H(f, ζ) (kayış-kütle, taban uyarımı), kalibrasyonda f 35 Hz, ζ 0.45,
+  kazanç 1.055. Açıklanan pay (0.3–20 Hz): kalibrasyon 83.1 → 83.6 %, test 65.6 → 66.1 %; geometri farkı (S11 19–61 %,
+  Outer 80–87 %) değişmedi → **REDDEDİLDİ** (ön kayıt ölçütü: testte artış VE geometri farkının daralması). ζ 0.45 =
+  rezonans değil, hafif süzgeç; K92'nin "15 Hz'te ×1.26" gerekçesi veriyle desteklenmedi.
+  **"Açıklanan pay" geometriler arası yanıltıcı:** S11'de komut ivmesi küçük (rms ~130 vs Outer ~550 mm/s²), residual
+  mutlak olarak Outer'dan küçük ya da eşit (124–323 vs 163–320) → S11'deki düşük pay kötü model değil, küçük sinyal.
+  Outer residual'ının tepesi her baskıda 2.9–3.0 ve 1.6 Hz (kaynağı açık). Elenen: Y hareketi (katsayı ~0), kafa
+  X konumuna bağlı eğim (yalnız +0.3 puan; katsayı 4°/100 mm = fiziksel değil, 3 Hz'te süzülmüş konum ivmenin kopyası).
+- **K92 dondurulmuş çarpma kuralı (> 1000 mm/s², 0.25 s rms) 13 saatlik bağlı veride: saatte ~100–115 yanlış alarm**
+  (Outer 99.9 % pencere rms ~1200) → K92'deki çürüme tüm baskılarda doğrulandı; kural kalem testi için bile anlamsız.
+- **Tıkanma anında kafa titreşimi (zaman: ikiz `eventtime` + kayma, pos_x eşlemesi 0.05–1 mm; print_time − eventtime
+  ≈ −17…−18 s):** Outer 6–11'in 6 tıkanmasında 200–1500 Hz rms'in 1 dk medyanı ±%10–15 içinde (tıkanma öncesi
+  dağılımla aynı) → K92'nin "tıkanma kafa hareketini değiştirmez" sonucu 6 olayda tekrar etti. (Outer 7'de −3 dk'dan
+  ×1.3–1.5, ilk katmanlarda tek olay, katman değişimi olabilir.)
+- **Aday sinyal — kısa darbeler (keşif, iddia değil):** 200–1500 Hz tepesi > 51.7 m/s² (Outer 10'un %99.9'u) olan
+  pencereler. Darbeler ~1 ms sönen geniş bantlı vuruşlar (5–10 g, üç eksende), Outer 10 kümesinde hepsi 75 mm/s SABİT
+  hızda (komut ivmesi 0, hareket sınırından 10–90 ms uzakta) → komut edilen hareketten gelmiyor, mekanik bir olay.
+  Outer 10'da 20:15–21:15 arası 44 darbe (öncesi/sonrası 15 dakikada ~1): kullanıcının "cık cık" bildirdiği 20:42'yi
+  kapsıyor ve 21:15'teki tıkanmada bitiyor. Aynı G-code'un aynı Z bantlarında denemeler arası çok farklı (Z 2–8 mm:
+  Outer 6/8'de 15–35, Outer 9–11'de 0–4) → yalnız geometri değil. Tıkanmadan sonra Outer 6/8'de sürüyor (4–5 dk'da
+  20–25), Outer 10/11'de kesiliyor. S11 (doğal akış arızaları dahil) 0–4 / 15 dk. İki aday: ekstrüder adım kaçırması
+  (K94 besleme direnci hipoteziyle uyumlu: kaçırma → oyma → durma) ya da nozzle'ın topağa sürtmesi (kullanıcı tablada
+  ve uçta topak bildirmişti; bu bir "çarpma" olurdu). Tek sensörle ayırmak için: darbe aralıklarında ekstrüder dişli
+  periyodu, darbenin yönü. **Sağlam Outer tabanı yok** (sensörün bağlı olduğu tüm Outer'lar tıkandı) → bu bir kural
+  değil; eşik aynı veride seçildiği için doğrulama YENİ baskılarda yapılmalı (önce taban: sağlam baskılarda darbe oranı).

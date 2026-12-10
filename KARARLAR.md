@@ -2389,3 +2389,32 @@ ilk geri bildirimi "bu ne diyor?" yapardı. Yol haritasında v0.5'teydi; dil kur
   sağlam, 255 dk) `loglar/baskilar/2911_*`'e dosyalandı. Kullanıcı hatırlamıyor ("çoğu tutunma; birinde tıkanmadan sonra filaman ucunu kesmeyi unutmuş olabilirim") → etiketler sinyalden: 12:12 B (12:48:10 Z 3.67'de +1.8 W basamak, akışın ~%90'ı), üç ilk katman iptali − (akış var; 13:23 sağlamdan yalnız ~+0.5 W yüksek, tam durma değil), 14:46 −. Aynı G-code'da
   12:12'nin üst katmanlarında X titreşimi sağlam baskının 1.6 katı (4570 vs 2830 mm/s²), darbe ~25 katı (20.8 vs
   0.8 /dk); GUC'tan sonra 5000 → 6500'e çıkıyor. Araç `loglar/hareket/araclar/darbe_s11_2911.py`.
+
+## K99 — GUC_ARTTI da duraklatır (aynı sayaç, iki yön; 2026-12-10, MODEL DIŞI, MODEL DEĞİŞMEDİ, kullanıcı onayı)
+- **Olay (V8, 10.12 20:14, PETG, çelik 0.4):** kullanıcıya göre baskının başından beri çıkan plastiğin tamamı parçaya
+  değil hotend etrafında topak oldu; topak heatsink'in kalıbını aldı, termal çorap yırtıldı. İkiz topağın büyümesini
+  GÖREMEZDİ: topaktaki plastik de bloktan normal eriyip çıkıyor (ısıtıcı yalnız bloktan çıkan entalpi akısını görür,
+  plastiğin nereye gittiğini değil). Ölçüm: fan açıldıktan sonra ilk 10 dk eksik güç sağlam tamper-station baskısından
+  yalnız ~0.3 W aşağıda (−0.76/−0.49 vs −0.44/−0.17 W; baskıdan baskıya taban 0.4–0.9 W), k_fil 1.44 vs 1.41.
+  20:45 (Z 8.5) ek kayıp 4 dk'da 0.2 → 6.5 W (topak heatsink'e değdi: PETG köprüsü k·A·ΔT/L ≈ 0.2·3 cm²·200 K/2 mm
+  ≈ 6 W ve/veya çorap düştü, fan %25 → %40); GUC_ARTTI 20:49, sınıflandırıcı C (doğru). GUC_ARTTI duraklatmıyordu,
+  baskı 20:54'te "complete". Sarı (K63) yok; hareket: darbe yok, titreşim değişimi fan değişimiyle karışık.
+  Önceki "tıkanma" sınırı (K89: 0.7 mm/s'de tam tıkanma ≤ 1.4 W) ayrıca geçerli. Etiket `etiketler.csv` (C, sinyalden).
+- **Değişiklik:** `PAUSE_CODES = ("GUC_AZALDI", "GUC_ARTTI")`; `Twin.pause_update` iki kodun açık kaldığı süreyi aynı
+  K90 sayacında toplar (600 s içinde 150 s, yalnız baskıda, baskı başına K91). Eşik/pencere aynı → yeni parametre yok.
+  Mesaj alarmın adını yazar ("PAUSE: GUC_ARTTI on for 150 s ..."). `duraklat` değerleri (veri sözleşmesi) aynı.
+  `report_v02.py` ve `pause_rule_scan.py` `PAUSE_CODES`'u kullanır.
+- **Geriye dönük test (model dışı ekleme = geriye dönük çalıştırma):**
+  - Canlı alarmlar, Pi'deki tüm loglar (19.10–10.12, 226 baskı, 128.6 baskı saati, hepsi `gecikenkutle-v4`): baskı
+    sırasında açık GUC_ARTTI yalnız V8 (333 s, −5.3 W) ve deney12 cereyanı (46 s); 08–12.11'deki dört 10 s'lik olay
+    iptalden taşınan alarm (K91'den beri yok). Diğer ~30 GUC_ARTTI baskı dışında (temizlik, çorabı elle çıkarma).
+    V8 ve deney12 dışında hiçbir baskıda 60 s ortalama eksik güç −1.92 W'ın altına inmedi (V8 −6.5 W).
+  - Bugünkü kodla tüm arşiv (398 oturum, 177.4 baskı saati; print_state'siz eski loglar baskı sayılır): duraklatma
+    27 → 29, yeni ikisi etiketli C: V8 (+2195 s = 20:51:29, Z ≈ 12; baskı sonuna 3 dk) ve deney3 çorapsız (+223 s).
+    Kaybolan duraklatma yok, yeni yanlış duraklatma yok. deney12 cereyan (baskıda 51 s) duraklatmaz.
+  - Topak C etiketleri (25.09, 21.10 benchy, 22.10 TPU) GUC_AZALDI yönünde ya da eşik altı: bloğu saran topak yalıtır;
+    ARTTI ancak topak heatsink'e köprü kurunca ya da çorap düşünce çıkar.
+- **Sınırlar:** V8'de kazanç küçük (topak 25 dk görünmeden büyüdü); değer uzun baskılarda. Çorapsız baskının baskı
+  başı davranışı (22.10 TPU: önceki ısıtmada k 1.11 öğrenilmiş, GUC yok) yeniden oynatmada sınanamıyor (report_v02
+  k_ref = k, K75 geri dönüşü yok); canlıda K75/K91 k'yi k_ref'e döndürdüğü için ARTTI beklenir, doğrulanmadı.
+  Araçlar: scratchpad `artti_scan.py`, `artti_replay.py`, `k99_retro.py` (yalnız analiz).

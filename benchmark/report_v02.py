@@ -5,9 +5,9 @@ the confirmed missing-power alarms (GUC_*). Each alarm is matched against the fa
 (benchmark/ariza_ornekleri/etiketler.csv):
   true    overlaps a labelled fault (beklenen != "-")
   false   overlaps a "no fault" label (beklenen == "-") or no label at all (listed, to be checked by hand)
-A pause is what the live twin's code requests in the replay (its `duraklat` output: GUC_AZALDI on PAUSE_AFTER s
-within PAUSE_WINDOW s while printing [K90]; logs recorded before print_state was logged count as printing); a pause
-belongs to the GUC_AZALDI event it falls in. Logs, sets (benchmark/setler.csv) and labels are matched by the first
+A pause is what the live twin's code requests in the replay (its `duraklat` output: a GUC alarm of PAUSE_CODES on
+PAUSE_AFTER s within PAUSE_WINDOW s while printing [K90, K99]; logs recorded before print_state was logged count as
+printing); a pause belongs to the GUC event it falls in. Logs, sets (benchmark/setler.csv) and labels are matched by the first
 timestamp of the log, so a copy under another name is the same session. Analysis only: touches neither the model
 nor the alarms. KARARLAR [K28] is the first, hand-made version of this report.
 
@@ -150,7 +150,7 @@ def main():
             else:
                 kind = "false? (unlabelled)"
             # the live twin's pause request during this event (cumulative rule, PAUSE_WINDOW [K90])
-            t_pause = next((tp for tp in r["pauses"] if t0 <= tp <= end), None) if code == "GUC_AZALDI" else None
+            t_pause = next((tp for tp in r["pauses"] if t0 <= tp <= end), None) if code in m.PAUSE_CODES else None
             pause = t_pause is not None
             hit_i = np.flatnonzero(r["t"] == t0)       # event time is a message time (right row if the clock went back)
             i0 = hit_i[0] if len(hit_i) else min(np.searchsorted(r["t"], t0), len(tm) - 1)

@@ -249,13 +249,15 @@ ENERGY_TEXT = {
 }
 FAULT_TEXT.update(ENERGY_TEXT)
 
-# Pause (the twin's only feedback to the printer): if GUC_AZALDI has been on for PAUSE_AFTER s in total within the
-# last PAUSE_WINDOW s of printing, and the print is printing. Cumulative, not uninterrupted: an alarm that toggles
-# around the threshold (low flow, layer pattern) still adds up [K90]. Once per episode; the next pause needs
-# PAUSE_WINDOW s without the alarm first. SHADOW mode only logs "would pause" (CSV duraklat, ariza_raporlari.txt);
-# active mode sends a pause to Moonraker. Benign events lasted <= 110 s, persistent real faults >= 246 s [K19].
+# Pause (the twin's only feedback to the printer): if a GUC alarm (either direction, PAUSE_CODES) has been on for
+# PAUSE_AFTER s in total within the last PAUSE_WINDOW s of printing, and the print is printing. Cumulative, not
+# uninterrupted: an alarm that toggles around the threshold (low flow, layer pattern) still adds up [K90]. Once per
+# episode; the next pause needs PAUSE_WINDOW s without the alarm first. SHADOW mode only logs "would pause" (CSV
+# duraklat, ariza_raporlari.txt); active mode sends a pause to Moonraker. Benign events lasted <= 110 s, persistent
+# real faults >= 246 s [K19]. GUC_ARTTI counts too: a torn-off sock, a blob bridging block and heatsink [K99].
 # KAYIP_* never pauses.
-PAUSE_AFTER = 150.0       # s - GUC_AZALDI on-time that requests a pause
+PAUSE_CODES = ("GUC_AZALDI", "GUC_ARTTI")   # alarms whose on-time counts towards a pause [K99]
+PAUSE_AFTER = 150.0       # s - GUC on-time that requests a pause
 PAUSE_WINDOW = 600.0      # s - ... counted within this many seconds back [K90]
 PAUSE_DT_MAX = 2.0        # s - a longer gap between temperature messages counts as this much (no data = no alarm time)
 PAUSE_MODES = ("golge", "aktif", "kapali")   # shadow: log only | active: pause via Moonraker | off [K50]
@@ -888,9 +890,9 @@ class Twin:
         self.bed = 0.0                     # bed heater pwm (0-1); taken as off if unknown
         self.material = None               # material of the print (G-code header), logging only
         self.print_state = None            # Klipper print_stats.state of the previous message (None = unknown)
-        self.pause_flagged = False         # pause already requested in this GUC_AZALDI episode (PAUSE_AFTER)
+        self.pause_flagged = False         # pause already requested in this GUC episode (PAUSE_AFTER)
         self.pause_samples = deque()       # [t, dt, counted, on] per temperature message within PAUSE_WINDOW
-        self.pause_on_s = 0.0              # GUC_AZALDI on-time while printing within PAUSE_WINDOW (s)
+        self.pause_on_s = 0.0              # GUC (PAUSE_CODES) on-time while printing within PAUSE_WINDOW (s)
         self.pause_on_n = 0                # ... as a sample count (exact zero test: episode over)
         self.pause_last_t = None           # time of the previous temperature message
         self.experiment = False            # this job's G-code is marked EXPERIMENT_MARK (set by the live loop) [K79]
@@ -937,7 +939,7 @@ class Twin:
                "k_accepted": None,   # (old reference, new k): a permanent change was accepted (see K_ACCEPT_TIME)
                "k_reverted": None,   # (k, k_ref): an idle loss shift was not carried into the print (IDLE_K_REVERT)
                "k_restored": None,   # (k, k at job start): an experiment's learning was undone at its end [K79]
-               "duraklat": False}  # GUC_AZALDI on PAUSE_AFTER s within PAUSE_WINDOW s (once per episode)
+               "duraklat": False}  # GUC (PAUSE_CODES) on PAUSE_AFTER s within PAUSE_WINDOW s (once per episode)
         # 0) new print: k_fil is a property of the print, not carried over from the previous one [K27]
         if print_state is not None:
             in_job = self.print_state in ("printing", "paused")
@@ -953,7 +955,7 @@ class Twin:
                     self.kst_lo = self.kst_hi = self.k_ref
                     self.kst_t = 0.0
                 self.k_alarm_idle = False
-                # the pause episode is per print: a GUC_AZALDI kept on through a cancel does not use up the next
+                # the pause episode is per print: a GUC alarm kept on through a cancel does not use up the next
                 # print's pause [K91]
                 self.pause_samples.clear()
                 self.pause_on_s, self.pause_on_n, self.pause_flagged = 0.0, 0, False
@@ -1083,13 +1085,14 @@ class Twin:
         return out
 
     def pause_update(self, now):
-        """Cumulative pause rule (see PAUSE_WINDOW): True once when GUC_AZALDI on-time while printing within the last
-        PAUSE_WINDOW s reaches PAUSE_AFTER s. A confirmed event counts from its start (the confirmation time too, as
-        in the uninterrupted rule before [K90]). Unknown print state (old logs) counts as printing."""
+        """Cumulative pause rule (see PAUSE_WINDOW): True once when GUC (PAUSE_CODES) on-time while printing within
+        the last PAUSE_WINDOW s reaches PAUSE_AFTER s. A confirmed event counts from its start (the confirmation time
+        too, as in the uninterrupted rule before [K90]). Unknown print state (old logs) counts as printing."""
         dt = 0.0 if self.pause_last_t is None else min(max(now - self.pause_last_t, 0.0), PAUSE_DT_MAX)
         self.pause_last_t = now
         printing = self.print_state in (None, "printing")
-        t_az = self.faults.active.get("GUC_AZALDI")
+        starts = [self.faults.active[c] for c in PAUSE_CODES if c in self.faults.active]
+        t_az = min(starts) if starts else None
         if t_az is not None:
             for s in reversed(self.pause_samples):    # just confirmed: the pending samples become alarm time
                 if s[0] < t_az or s[3]:
@@ -1939,7 +1942,8 @@ async def main():
                                 except OSError:
                                     pass
                             if r["duraklat"] and PAUSE_MODE != "kapali" and pstat.get("state") == "printing":
-                                msg = (f"PAUSE: GUC_AZALDI on for {PAUSE_AFTER:.0f} s within the last "
+                                code = next((c for c in PAUSE_CODES if c in twin.faults.active), "GUC")
+                                msg = (f"PAUSE: {code} on for {PAUSE_AFTER:.0f} s within the last "
                                        f"{PAUSE_WINDOW / 60:.0f} min "
                                        f"(missing power {r['eksik_guc'] if r['eksik_guc'] is not None else float('nan'):+.1f} W, "
                                        f"{pstat.get('filename', '?')}) - "

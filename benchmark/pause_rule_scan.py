@@ -1,7 +1,8 @@
-"""Retro scan of the pause rule [K89]: current (GUC_AZALDI PAUSE_AFTER s uninterrupted) vs cumulative
-(GUC_AZALDI on-time within the last W s >= X s, while printing). Analysis only: touches neither model nor alarms.
+"""Retro scan of the pause rule [K89]: current (GUC PAUSE_AFTER s uninterrupted) vs cumulative
+(GUC on-time within the last W s >= X s, while printing). GUC = the live twin's PAUSE_CODES (GUC_AZALDI; since K99
+GUC_ARTTI too). Analysis only: touches neither model nor alarms.
 
-Two GUC_AZALDI timelines per session: the replay with today's code (report_v02: live start, but k_ref = k, so an
+Two GUC timelines per session: the replay with today's code (report_v02: live start, but k_ref = k, so an
 IDLE_K_REVERT at print start [K75] is not reproduced) and the live one from the CSV (anomali + ariza), used only for
 logs recorded with the current model version. A live pause sets print_state to paused at the trigger instant, so a
 real pause can show as "-" or just past the label end.
@@ -45,17 +46,17 @@ def collect(extra, out):
         t = r["t"]
         tm = ev.mono_time(t)
         n = len(t)
-        # replay timeline: GUC_AZALDI on per row
+        # replay timeline: a pausing GUC alarm on per row
         rep_on = np.zeros(n, bool)
         for code, t0, t1 in r["events"]:
-            if code == "GUC_AZALDI":
+            if code in m.PAUSE_CODES:
                 end = r["t_end"] if t1 is None else t1
                 rep_on |= (t >= t0) & (t < end)
         # live timeline
         live_on = None
         if "ariza" in df and "anomali" in df:
             live_on = (df["anomali"].astype(str).eq("True")
-                       & df["ariza"].fillna("").astype(str).str.contains("GUC_AZALDI")).values
+                       & df["ariza"].fillna("").astype(str).str.contains("|".join(m.PAUSE_CODES))).values
         cv = ""
         if "code_version" in df:
             v = df["code_version"].dropna().astype(str)

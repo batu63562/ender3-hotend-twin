@@ -239,7 +239,8 @@ unaffected.
   advice (low `k`: check heat-break thermal paste, dried plastic around the heatsink, i.e. heat-creep risk).
   Replayed on past data it would have advised maintenance two days before the real one, with no false advice.
   This mirrors aircraft-engine trend monitoring: a moving reference for events, a fixed one for wear.
-- **Pause.** If `GUC_AZALDI` has been on for 150 s in total within the last 10 minutes of printing, the twin sends
+- **Pause.** If a `GUC` alarm (`GUC_AZALDI`, and since 2026-12-10 also `GUC_ARTTI`, [K99]) has been on for 150 s
+  in total within the last 10 minutes of printing, the twin sends
   `POST /printer/print/pause` to Moonraker (`pause_mode = "active"` in `config.toml`, the default since v0.2;
   `"shadow"` only logs "would pause", `"off"` turns it off; the CSV column `duraklat` keeps the Turkish values
   `aktif` / `golge`). In 70.1 print hours of replayed logs all 5 pauses were real faults
@@ -260,6 +261,12 @@ unaffected.
   `KAYIP` hysteresis band 7 s before the next print, and the raised `k` was carried in. The good print then showed
   `GUC_AZALDI` for 18 minutes; the stale pause flag happened to hide it. Now a loss alarm that started outside a print
   reverts `k` to its last accepted level at the next print start even if it has already closed ([K75], [K91]).
+  **Both directions since 2026-12-10 ([K99]):** a blob that wrapped the hotend and bridged the block to the heatsink
+  (and tore the sock) raised `GUC_ARTTI` at −6.5 W, but only `GUC_AZALDI` could pause, so the print ran on to the end.
+  Now `GUC_ARTTI` on-time counts in the same 150 s / 10 min window. In replay of the whole archive (398 sessions,
+  177.4 print hours) this adds two pauses, both labelled faults (that print and a sock-less test), and no false
+  pause; a 50 s cold draft from a hair dryer does not pause. The blob itself grew unseen for 25 minutes: its plastic
+  still melts in the block, so the heater cannot tell where it goes.
 - **Yellow, sub-threshold advisory (experimental, not in the live twin).** Some real defects stay below 2.5 W
   (a blob on the nozzle, a first layer not sticking, printing above the melt capacity). A pre-registered rule
   (PETG: the 60 s mean of the missing power at or above 1.0 W for 70 s and reaching 1.5 W, not in the first 90 s of

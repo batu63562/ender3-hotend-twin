@@ -2,8 +2,14 @@
 ; Run this SAME file three times: N1 = belt as it is now, L = X belt loosened, N2 = belt back to N1.
 ; Before each run, pluck the X belt in the middle of its free span and measure the tone with a phone app
 ; (any spectrum/guitar-tuner app; note the Hz). That number is the ground truth of the tension.
-; L: loosen only so far that the belt still drives without slipping teeth (the pluck tone clearly lower).
-; N2: tighten back until the tone matches N1 within a few Hz.
+; The X tensioner is the rotary knob at the right end of the X axis:
+;   N1: mark the knob's position (a pen line on the knob and one on the bracket next to it).
+;   L:  turn the knob 2 full turns in the loosening direction. The pluck tone must drop clearly (~20 % or
+;       more); if not, one more turn. Then home X and jog it end to end in Mainsail (10 mm steps): it must
+;       move smoothly, no clicking (a click = belt jumping teeth -> tighten back 1 turn). Note the turns.
+;   N2: turn back the same number of turns to the pen marks; the tone should match N1 within a few Hz.
+; Touch only the knob and the belt: not the head, not the sensor or its bracket (its mounting sets the
+; 200-1500 Hz amplitude, K101). Tighten the sensor bracket once BEFORE N1, then leave it for all three runs.
 ; No heat, no filament; nozzle 20 mm above the bed. Each run: 3 x (Klipper resonance test on X ~2 min +
 ; print-like moves ~1.5 min) ~11 min. Klipper also writes /tmp/resonances_x_*.csv for every test.
 ; Steps per run: measure the pluck tone, start the print, tell Claude the state (N1/L/N2) and the Hz.

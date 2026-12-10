@@ -2483,3 +2483,7 @@ ilk geri bildirimi "bu ne diyor?" yapardı. Yol haritasında v0.5'teydi; dil kur
   genliği karşılaştırılamaz; "kafa durumu" adayı bu verilerle sensör montajından AYRILAMAZ. Bundan sonra: sensör
   braketi sıkı, testler (K100) bitene kadar dokunulmaz; dokunulursa not edilir ve deney20'nin pasif bloğu montaj
   denetimi olarak yeniden koşulur.
+- **K100 eki (11.12):** X gerdirici döner düğme. deney20 L = düğme 2 tam tur gevşetme (ton ~%20 düşmezse +1 tur),
+  diş atlama denetimi Mainsail'de X'i uçtan uca 10 mm adımlarla yürütmek (tıklama = 1 tur geri), N2 = aynı tur sayısı
+  geri, kalem işaretine. Her iki testte: sensör braketi başta bir kez sıkılır, testler bitene kadar kafaya ve sensöre
+  dokunulmaz (K101 eki).

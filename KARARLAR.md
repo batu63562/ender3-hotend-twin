@@ -2418,3 +2418,39 @@ ilk geri bildirimi "bu ne diyor?" yapardı. Yol haritasında v0.5'teydi; dil kur
   başı davranışı (22.10 TPU: önceki ısıtmada k 1.11 öğrenilmiş, GUC yok) yeniden oynatmada sınanamıyor (report_v02
   k_ref = k, K75 geri dönüşü yok); canlıda K75/K91 k'yi k_ref'e döndürdüğü için ARTTI beklenir, doğrulanmadı.
   Araçlar: scratchpad `artti_scan.py`, `artti_replay.py`, `k99_retro.py` (yalnız analiz).
+
+## K100 — Hareket ikizi için kasıtlı testler: ön kayıt (deney19 adım kaçırma, deney20 X kayışı) (2026-12-11, ÖN KAYIT, MODEL DIŞI, kullanıcı kararı)
+- **Neden:** ~34 baskı saatlik kafada-sensör kaydında (23.11–10.12, ~18 etiketli olay) hareket ikizinin asıl iki hedefi
+  hiç kendiliğinden olmadı: katman kayması/çarpma ve kayış gevşemesi (K92). Akış arızaları için veri yeterli ve cevap
+  "görünmez" (konum kontrollü kafa, K97/K98); "nozzle çok yakın" tek olay (K98). Beklemek veri getirmiyor → kasıtlı test.
+  Kullanıcı 11.12'de "kasıtlı test planla" dedi. Termal ikize dokunmaz; iki dosya da `; twin: experiment` (K79).
+- **Donanım sınırı:** sürücüler UART'sız (printer.cfg'de `tmc*` yok) → `SET_TMC_CURRENT` ile akım düşürülemez; adım
+  kaçırma hız/ivme merdiveniyle üretilir (stok motorun hızla düşen torku). Sensör yalnız X'i görür (Y tabla, K92).
+- **deney19 — adım kaçırma (`yazici/deney19_adim_kacirma.gcode`, üretici `deney19_20_hareket.py`):** ısı ve filaman yok,
+  Z 20. 14 blok: kontrol 150 mm/s / 2700 ×2, merdiven 250/4000, 350/6000, 450/9000, 550/12000, 650/16000 (her biri ×2),
+  kontrol ×2. Blok: `G28 X` → `GET_POSITION` → 5 gidiş-dönüş X30↔X200 (Y117) → yavaş dönüş → `G28 X` → `GET_POSITION`.
+  - **Yer gerçeği:** blok içindeki iki `GET_POSITION`'ın `mcu: stepper_x` farkı (mikroadım, 80/mm, işaretli; kayıp adım
+    arabayı kaydırır, ikinci homing anahtara farklı adım sayısında varır). Kaçırma = |Δ| ≥ 32 mikroadım (0.4 mm; stok
+    motor 4 tam adım = 64 mikroadım katlarıyla kaçırır; anahtar tekrarlanabilirliği kontrol bloklarından raporlanır).
+  - **Sinyal (sonuçtan önce sabit):** `ozet_cikar.py` 200 Hz ızgarası (iki tarafta aynı nedensel 40 Hz süzgeç):
+    v_ölçülen = ∫mx dt, v_komut = ∫cx dt, ikisi de 0.5 Hz birinci derece yüksek geçiren; e = v_ölçülen − v_komut;
+    blok başına M = patlama penceresinde e'nin 0.25 s rms'inin en büyüğü. (İkincil: e'nin aştığı ilk an = kaçırma zamanı.)
+  - **Ölçüt:** koşu A'da kaçırmalı her bloğun M'si kaçırmasız her bloğun M'sinden büyük (sıra ayrımı; eşik yok). Eşik
+    T = A'daki ayrımın ortası; aynı dosyanın ikinci koşusu (B) T ile tüm blokları doğru sınıflamalı. A'da hiç kaçırma
+    yoksa sonuç YOK (motor merdivenden güçlü) → merdiven 850/25000'e uzatılır (ölçüt aynı).
+    Kaçırmasız yüksek basamaklarda M'nin büyümesi (titreşim) beklenir; ayrım bu yüzden aynı merdivende sınanır.
+- **deney20 — X kayışı (`yazici/deney20_kayis.gcode`):** aynı dosya üç kez: N1 (şimdiki), L (gevşek, diş atlamadan),
+  N2 (geri). Koşu: 3 × (`TEST_RESONANCES AXIS=X` + ~1.5 dk baskı benzeri hareket: 3 kare 60 mm 100 mm/s, 40 zikzak
+  60 mm 150 mm/s, ivme 2700).
+  - **Yer gerçeği:** her koşudan önce X kayışının serbest açıklık ortasında tıngırdatma tonu (telefon, Hz).
+  - **Aktif sinyal:** Klipper'ın `resonances_x_*.csv` psd_x'inde 20–60 Hz en büyük tepe frekansı (22.11: 32/41 Hz).
+  - **Pasif sinyal:** baskı benzeri bölümde H1 = S(cx,mx)/S(cx,cx) (Welch), 15–60 Hz'de |H1| tepe frekansı (belirgin
+    tepe yoksa |H1|² ağırlık merkezi).
+  - **Ölçüt (her sinyal için ayrı):** |ort(L) − ort(N1)| > 3 × durum içi en büyük aralık (3 tekrar) VE |ort(N2) − ort(N1)|
+    durum içi aralığın içinde, yön tıngırdatma tonuyla tutarlı.
+  - **Önceden yazılan beklenti:** aktif geçer; pasif büyük olasılıkla geçmez (K97: baskıda komut → ölçüm aktarımı
+    sönümlü, ζ 0.45, belirgin rezonans yok). Pasif geçmezse yavaş kayış kayması sürekli izlemeyle değil, periyodik
+    aktif testle (bakım göstergesi gibi) izlenir; o da ayrı karar.
+- **Sıra:** önce deney19 (bağımsız, keskin yer gerçeği, elle ayar yok), sonra deney20 (kullanıcının kayış ayarı).
+  Her koşudan sonra Moonraker konsolu (`/server/gcode_store`) hemen alınır (GET_POSITION satırları), hareket kaydı
+  Pi'den kopyalanır. Pi diski: kaydedici 800 MB altında durur (11.12'de 1.8 GB boş).

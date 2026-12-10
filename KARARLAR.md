@@ -2454,3 +2454,32 @@ ilk geri bildirimi "bu ne diyor?" yapardı. Yol haritasında v0.5'teydi; dil kur
 - **Sıra:** önce deney19 (bağımsız, keskin yer gerçeği, elle ayar yok), sonra deney20 (kullanıcının kayış ayarı).
   Her koşudan sonra Moonraker konsolu (`/server/gcode_store`) hemen alınır (GET_POSITION satırları), hareket kaydı
   Pi'den kopyalanır. Pi diski: kaydedici 800 MB altında durur (11.12'de 1.8 GB boş).
+
+## K101 — "Tıkanan baskı baştan fazla titrer" deseni eski çiftlerde sınandı: arıza öncüsü DEĞİL; kafa durumu adayı (2026-12-11, ANALİZ, MODEL DIŞI, MODEL DEĞİŞMEDİ)
+- **Soru:** 10.12 tamper 12:23 (tıkandı) X 200–1500 Hz titreşimi aynı G-code'un sağlam 16:12 baskısının baştan sona
+  1.5–1.8 katıydı; 29.11 Outer'da da 1.6 kat (K98). Kafada sensörlü tüm aynı-G-code çiftlerinde tekrar ediyor mu?
+- **Yöntem (hesaptan önce sabit):** çift başına katman medyanı hx oranı (arızalı / sağlam), Z 0.2'den arıza Z − 0.4
+  mm'ye ve arızadan 60 s öncesine kadar; özet = medyan oran. Hizalama aynı günde Z ile (z_offset/z_endstop aynı);
+  Z ofseti değişen çiftlerde (08.12 SAVE_CONFIG, 29.11 Outer) basılan filamanla (pos_e, 25 mm kutu) — ilk denemede
+  Z kutuları günler arası kayıyordu (RH sağlam-sağlam 0.35/2.99 çıktı), bu yüzden değiştirildi. Araç scratchpad
+  `desen_test.py` (git dışı). Sensör montajı tüm çiftlerde aynı (eğim 1.8–2.8°).
+- **Sonuç (arıza öncesi oran):** S11 f60 **1.91**, f70 0.86, f80 1.04, f50 1.11 (kontrolle, aynı akşam); Outer 29.11
+  **1.59**; RH 07.12 #3 0.93 (#4 ile), 1.10 (08.12 #6 ile); Tamper 12:23 **1.63–1.66**. → 7 arızalı baskının 3'ü
+  yüksek, 4'ü değil. **Taban:** aynı gün sağlam bölümler ±%15 içinde (S11 f70/f80/f50 ↔ kontrol), ama aynı G-code'un
+  iki sağlam baskısı farklı günlerde 1.49 kat (RH 07.12 #4 ↔ 08.12 #6). → **Arıza öncüsü olarak REDDEDİLDİ**
+  (yarıdan azında var, günler arası sağlam yayılımı aynı büyüklükte).
+- **Kalan aday (doğrulanmadı):** yüksek olduğu üç durumda referans, araya kafada bakım/temizlik girdikten sonraki
+  baskı (Tamper 12:23 → temizlik → 16:12; Outer 12:12 → temizlik → 14:46; S11 f60 kontrolden SONRA yükselmiş, f60'taki
+  akış arızasından sonra f70 normal). Yüksek olmayan RH #3, #2'deki "çıkmadı" müdahalesinden hemen sonra basıldı. Yani
+  titreşim seviyesi arızadan çok **kafanın mekanik durumunu** (gevşek bir parça, nozzle/hotend sıkılığı; K96'nın
+  "termal döngüyle gevşeyen nozzle" hipoteziyle uyumlu) gösteriyor olabilir; bakım onu sıfırlıyor. Sınamak için bakım
+  kaydı (ne zaman ne sıkıldı/temizlendi) ve sabit bir "parmak izi" hareketi gerekir: deney20'nin pasif bloğu (3 kare +
+  40 zikzak, K100) bakımdan önce ve sonra koşulabilir. Kural değil, tek başına alarm değil.
+- **Ek (11.12, kullanıcı):** 10.12'de hotend'e dokundu, vidalarıyla oynadı, **sensöre de doğrudan dokundu** (hangi
+  baskılar arasında belli değil). → Tamper 12:23 ↔ 16:12 farkı kafanın durumu kadar **sensör bağlantısı** da olabilir:
+  200–1500 Hz genliği bağlantının sıkılığına doğrudan bağlı (gevşek ivmeölçer kendi montaj rezonansıyla bu bandı
+  büyütür). Eğim 12:23 2.22° → 15:48 2.47° → 16:12 2.03° → 20:14 2.40° (yön −99…−106°); 0.2–0.45° değişim ~4–8 mg,
+  sensörün oynadığını kanıtlamaya yetmez, sıkılığı da göstermez. Sonuç: bir dokunuşun iki yanındaki yüksek frekans
+  genliği karşılaştırılamaz; "kafa durumu" adayı bu verilerle sensör montajından AYRILAMAZ. Bundan sonra: sensör
+  braketi sıkı, testler (K100) bitene kadar dokunulmaz; dokunulursa not edilir ve deney20'nin pasif bloğu montaj
+  denetimi olarak yeniden koşulur.

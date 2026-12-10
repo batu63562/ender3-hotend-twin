@@ -2347,3 +2347,28 @@ ilk geri bildirimi "bu ne diyor?" yapardı. Yol haritasında v0.5'teydi; dil kur
   ve uçta topak bildirmişti; bu bir "çarpma" olurdu). Tek sensörle ayırmak için: darbe aralıklarında ekstrüder dişli
   periyodu, darbenin yönü. **Sağlam Outer tabanı yok** (sensörün bağlı olduğu tüm Outer'lar tıkandı) → bu bir kural
   değil; eşik aynı veride seçildiği için doğrulama YENİ baskılarda yapılmalı (önce taban: sağlam baskılarda darbe oranı).
+
+## K98 — Hareket: "nozzle tablaya çok yakın" kafanın X titreşiminde görünüyor; tıkanma yine görünmüyor; darbeler arıza göstergesi değil (2026-12-10, ANALİZ, MODEL DIŞI, MODEL DEĞİŞMEDİ)
+- **Veri:** 07–08.12 Record Holder (PETG, çelik 0.4) 10 deneme, hepsinin hareket kaydı (K92 kaydedici) Pi'den
+  `loglar/hareket/motion/`'a kopyalandı, `araclar/ozet_cikar.py` ile özetlendi; karşılaştırma `araclar/darbe_0712_0812.py`
+  (git dışı, K92 araçları gibi). Sensör bağlı: eğim 1.8–2.1°, X komut korelasyonu 0.44–0.90. Etiketler aynı gün
+  (`etiketler.csv`, 08.12 #4/#5 ve 07.12 #2/#3 B; kör değil). Aynı G-code → sağlam baskılar (08.12 #6, 07.12 #4) aynı
+  yerde taban.
+- **Zaman eşlemesi:** print_time − eventtime 07.12'de −24.1 s, 08.12'de −19.4 s, 08.12 14:27'deki Klipper yeniden
+  başlatmasından (SAVE_CONFIG, `position_endstop` −2.04 → −2.19) sonra −1432.4 s → K97'deki "−17…−18 s, −40…+10 ara"
+  varsayımı genel değil; kayma geniş aralıkta (±3000 s) ve park konumu (X = 0) dışlanarak aranmalı.
+- **"Nozzle çok yakın" (08.12 #4, kullanıcı: çok yakındı, filaman çıkmıyordu):** ilk katman dolgu taramasında 200–1500 Hz
+  X rms'i 14:35:41'de 10 s içinde 1100–1330 → 2380 mm/s² (sonra 2450–3260), Z değişmiyor (~1690 → ~1830); ikizin eksik
+  gücü aynı 10 s'de yükselmeye başlıyor ve ~20 s'de +0.9 → +2.0 W'a oturuyor (blok zaman sabiti). Sağlam baskılarda aynı
+  taramada düz (1190–1350 ve 1780–1930). Yorum: eriyik kesilince nozzle önceki çizgilere/tablaya kuru sürtünüyor →
+  hareket yönünde geniş bantlı titreşim. İki bağımsız sensör aynı olayı aynı 10 s'ye koyuyor; mekanik sinyal gecikmesiz,
+  termal birinci dereceden süzgeçli. **Tek olay** → kural değil; benzer ilk katman olaylarında tekrar bakılacak.
+  Termal tarafta da aynı olay sağlam baskıdan ~3 W ayrık (sağlam dolguda eksik güç −0.4…−1.0 W, #4'te +2.0 W; filaman
+  ısısı 1.07 mm/s'de ~1.4 W) → fazlası ezme/temas iletiminin kaybı adayı (açık).
+- **Tıkanma (07.12 #3, Z 4.41, 2.23 mm/s, ikiz K90 ile duraklattı):** X/Z titreşimi tıkanma öncesi ve sonrası sağlam
+  baskının aynı katmanlarıyla aynı aralıkta (Z 4.4: 2700 vs 3200; Z 4.6: 4100 vs 3880) → K92/K97 "tıkanma kafa
+  hareketini değiştirmez" 7. olayda tekrar etti (nozzle parçanın üstünde, sürtecek şey yok).
+- **Kısa darbeler (K97 adayı) zayıfladı:** sağlam 08.12 #6'da katman başına 5–18 darbe/dk, tıkanan 07.12 #3'te 0–3,
+  sağlam 07.12 #4'te 1–3 (Z 1.8–2.0'da 14–19) → darbe oranı arızadan çok günden güne değişiyor; tıkanma öncüsü değil.
+- **Pi disk:** 10.12'de %86 (2.0 GB boş; kaydedici 800 MB altında durur, baskı saati ~30–45 MB) → doğrulanmış kayıtlar
+  Pi'den silindi (aşağıdaki işlem notu).

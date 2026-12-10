@@ -2372,3 +2372,20 @@ ilk geri bildirimi "bu ne diyor?" yapardı. Yol haritasında v0.5'teydi; dil kur
   sağlam 07.12 #4'te 1–3 (Z 1.8–2.0'da 14–19) → darbe oranı arızadan çok günden güne değişiyor; tıkanma öncüsü değil.
 - **Pi disk:** 10.12'de %86 (2.0 GB boş; kaydedici 800 MB altında durur, baskı saati ~30–45 MB) → doğrulanmış kayıtlar
   Pi'den silindi (aşağıdaki işlem notu).
+- **Ek — geriye dönük, etiketsiz kalan 28–29.11 (10.12):** S11 yapay arıza deneyleri (28.11, `yazici` dışında üretilmiş
+  `s11_besleme_*`: 70×70 kare boru, 7 mm³/s = 2.87 mm/s filaman, fan Z 7.8'de %25, besleme Z 8.1'den 10 dk'da %50–80
+  düşürülüp Z 27.3'te geri) `loglar/deneyler/2811_*_s11_*`'e dosyalandı ve etiketlendi. **Dört yapay denemenin dördünde de
+  yapay düşüş etkili olmadan DOĞAL akış arızası var:** f60 Z 3.9 (fan kapalı), f50 Z 6.9–7.2 ve f80 Z 7.5 (fan açılmadan
+  hemen önce), f70 Z 8.1 (fan açılış katmanı, yapay düşüş %2); hepsi 20–30 s'de +2.5…4 W (akışın %60–100'ü). Kontrol
+  (besleme %100) sağlam, fan geçişi yalnız +0.8 W. İkiz dördünü de GUC ile yakaladı, üçünü duraklattı (f70 aralıklı
+  kaldı, k_fil 0.80 tabanına indi, besleme geri gelince eksik güç +2.2 → +0.3 W). → S11 yapay rampanın ölçümü olarak
+  KULLANILAMAZ (doğal arıza üst üste). Doğal arızalar fan açılışına yakın kümeleniyor: Outer 12 (fan açılışında
+  tıkanma) ve 07.12 #3 (fan %25 → %70'ten 2 dk sonra tıkanma) ile birlikte **"fan açılışı/artışı ↔ akış arızası" aday**
+  (f60 bunun dışında: fan kapalı); ikinci aday 7 mm³/s'nin çelik 0.4 + redüksiyonsuz ekstrüder için yüksek olması (K94).
+  Hareket: f70/f80/f50'de arıza anında X/Z titreşimi değişmiyor (tıkanma imzası, yukarıdaki gibi); f60'ta ilk
+  katmanlardan beri X titreşimi kontrolün 2–2.5 katı (arızadan önce; kaynak açık). Zaman kayması S11'de her denemede
+  farklı (+9.5…+435 s; denemeler arası FIRMWARE_RESTART) → geniş arama gerekli.
+  29.11 Outer (12:12 GUC_AZALDI 12:51:52 Z 4.3, kullanıcı 12:59 durdurdu; 13:22–14:27 üç ilk katman iptali; 14:46
+  sağlam, 255 dk) `loglar/baskilar/2911_*`'e dosyalandı, etiketleri kullanıcının hatırladıklarını bekliyor. Aynı G-code'da
+  12:12'nin üst katmanlarında X titreşimi sağlam baskının 1.6 katı (4570 vs 2830 mm/s²), darbe ~25 katı (20.8 vs
+  0.8 /dk); GUC'tan sonra 5000 → 6500'e çıkıyor. Araç `loglar/hareket/araclar/darbe_s11_2911.py`.

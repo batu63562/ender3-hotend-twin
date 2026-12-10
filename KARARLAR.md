@@ -2386,6 +2386,6 @@ ilk geri bildirimi "bu ne diyor?" yapardı. Yol haritasında v0.5'teydi; dil kur
   katmanlardan beri X titreşimi kontrolün 2–2.5 katı (arızadan önce; kaynak açık). Zaman kayması S11'de her denemede
   farklı (+9.5…+435 s; denemeler arası FIRMWARE_RESTART) → geniş arama gerekli.
   29.11 Outer (12:12 GUC_AZALDI 12:51:52 Z 4.3, kullanıcı 12:59 durdurdu; 13:22–14:27 üç ilk katman iptali; 14:46
-  sağlam, 255 dk) `loglar/baskilar/2911_*`'e dosyalandı, etiketleri kullanıcının hatırladıklarını bekliyor. Aynı G-code'da
+  sağlam, 255 dk) `loglar/baskilar/2911_*`'e dosyalandı. Kullanıcı hatırlamıyor ("çoğu tutunma; birinde tıkanmadan sonra filaman ucunu kesmeyi unutmuş olabilirim") → etiketler sinyalden: 12:12 B (12:48:10 Z 3.67'de +1.8 W basamak, akışın ~%90'ı), üç ilk katman iptali − (akış var; 13:23 sağlamdan yalnız ~+0.5 W yüksek, tam durma değil), 14:46 −. Aynı G-code'da
   12:12'nin üst katmanlarında X titreşimi sağlam baskının 1.6 katı (4570 vs 2830 mm/s²), darbe ~25 katı (20.8 vs
   0.8 /dk); GUC'tan sonra 5000 → 6500'e çıkıyor. Araç `loglar/hareket/araclar/darbe_s11_2911.py`.

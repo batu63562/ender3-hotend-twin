@@ -54,6 +54,7 @@ T_VALID = 150.0        # C - no analysis below this
 REF_LEN = 180.0        # s - reference window before the event
 REF_MIN = 30.0         # s - the reference needs at least this much valid data
 ANALYSIS_LEN = 300.0   # s - at most this much is examined from the event start
+ONSET_LOOKBACK = 300.0  # s - how far back from the confirmation the deviation onset is searched [K102]
 MIN_SHIFT = 1.2        # W - if the deviation (mean, or the part a hypothesis explains) is below this:
                        #     "no meaningful power difference". In normal benchmark windows |mean|
                        #     is at most 0.91 W, 95 % below 0.67 W.
@@ -559,15 +560,18 @@ def fault_events(ctx, merge=60.0):
     return out
 
 
-def find_onset(sm, t_conf, g0_guess_end):
-    """Backwards from the confirmation: the moment the deviation started rising (at most 120 s before)."""
-    ref = sm.valid & (sm.t >= g0_guess_end - REF_LEN) & (sm.t < g0_guess_end)
+def find_onset(sm, t_conf, lookback=None):
+    """Backwards from the confirmation: the moment the deviation started rising (at most `lookback` before).
+    The level it rose from is measured just before the searched span, so a fault that crept below the alarm
+    threshold for minutes is not taken as the baseline [K102]."""
+    lookback = ONSET_LOOKBACK if lookback is None else lookback
+    ref = sm.valid & (sm.t >= t_conf - lookback - REF_LEN) & (sm.t < t_conf - lookback)
     g0 = sm.gap[ref].mean() if ref.sum() * GRID_DT >= REF_MIN else 0.0
     after = sm.valid & (sm.t >= t_conf) & (sm.t < t_conf + 60)
     if not after.any():
         return t_conf
     level = sm.gap[after].mean() - g0
-    s = sm[(sm.t >= t_conf - 120) & (sm.t <= t_conf)]
+    s = sm[(sm.t >= t_conf - lookback) & (sm.t <= t_conf)]
     below = s.t[(s.gap - g0) / level < 0.3] if abs(level) > MIN_SHIFT else pd.Series(dtype=float)
     return float(below.max()) if len(below) else t_conf
 
@@ -584,7 +588,7 @@ def classify_log(path, m=None, window=None):
     if not evs:
         print(f"{os.path.basename(path)}: the twin found no confirmed fault")
     for a, b, codes in evs:
-        onset = find_onset(ctx["sm"], a, a - 60)
+        onset = find_onset(ctx["sm"], a)
         end = min(b, onset + ANALYSIS_LEN)
         rep = classify_window(ctx, onset, end)
         rep["codes"] = codes
@@ -601,7 +605,7 @@ def classify_live(rows, m, t_confirm):
     ctx = prepare(df, m)
     t0 = df.t.iloc[0]
     a = t_confirm - t0
-    onset = find_onset(ctx["sm"], a, a - 60)
+    onset = find_onset(ctx["sm"], a)
     end = min(ctx["t"][-1], onset + ANALYSIS_LEN)
     rep = classify_window(ctx, onset, end)
     title = (f"live: {ctx['t'][-1] - a:.0f} s after confirmation, deviation onset "

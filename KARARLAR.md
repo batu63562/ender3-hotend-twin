@@ -2487,3 +2487,18 @@ ilk geri bildirimi "bu ne diyor?" yapardı. Yol haritasında v0.5'teydi; dil kur
   diş atlama denetimi Mainsail'de X'i uçtan uca 10 mm adımlarla yürütmek (tıklama = 1 tur geri), N2 = aynı tur sayısı
   geri, kalem işaretine. Her iki testte: sensör braketi başta bir kez sıkılır, testler bitene kadar kafaya ve sensöre
   dokunulmaz (K101 eki).
+
+## K102 — Arıza sınıflandırıcısı: yavaş başlayan arızada referans arızanın içine düşüyordu (2026-12-11, HATA DÜZELTMESİ, MODEL DIŞI)
+- **Olay:** 10.12 15:48 tamper (akmadı, B) canlı raporu "kategori –": "reference: 170 s before the event, missing
+  power +4.95 W (daily wander)". Sapma 16:03:05'te başladı, alarm 16:06:20'de onaylandı (195 s eşik altında birikti).
+- **Kök neden:** `find_onset` başlangıcı onaydan en fazla 120 s geriye arıyordu ve "önceki seviye"yi onaydan 60 s
+  önce biten pencereden alıyordu; ikisi de arızanın içindeydi → başlangıç = onay anı, referans = arızalı bölüm,
+  sapma ≈ 0 → "–". Alarm ve duraklatma etkilenmedi (sınıflandırıcı yalnız tanı).
+- **Düzeltme:** `ONSET_LOOKBACK` = 300 s geriye arama; önceki seviye aranan aralığın ÖNCESİNDEN (onay − 300 − 180 …
+  onay − 300). Canlı tampon 600 s: +60 s raporunda referans 60–240 s, +180 s raporunda 120 s (≥ REF_MIN 30 s) kalır.
+- **Test (canlı sınıflandırmanın taklidi, 600 s tampon, +60/+180 s; etiketli 48 arıza logu, yeniden oynatmanın GUC
+  onayları; araç scratchpad `onset_test.py`):** +60 s isabet 22 → 25, yanlış 7 → 5, "–" 3 → 2; +180 s isabet 24 → 25,
+  "–" 9 → 7. Kötüleşen: 07.12 #2 "çıkmadı" (+180 s "–" → C; başlangıç ısınmaya uzanıyor, ikisi de yanlış) ve 10.12
+  12:23'ün ilk raporu ("büyük olasılıkla B" → "büyük olasılıkla C", ikinci adayda B; sonraki raporlar B). 15:48 gerçek
+  onay anlarında: dört raporun dördü "–" → B (referans +4.95 → +3.42 W).
+- Sınır: 300 s'den uzun sürünen arızada aynı hata kalır.
